@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SHOP } from "./config";
+import { API_URL, SHOP } from "./config";
 import { Food } from "./Food";
 import { MENU, type Dish } from "./menu";
 import { track } from "./track";
@@ -54,7 +54,7 @@ function lineOf(key: string, qty: number) {
   if (side) details.push("con " + side.toLowerCase());
   const sauces = sauceList(dish, saucesText);
   if (dish.sauces.length) details.push(sauces.length ? "salsas: " + sauces.join(", ").toLowerCase() : "sin salsa");
-  return { key, qty, title: dish.name + label, details, price: variant.price, kind: dish.kind };
+  return { key, qty, title: dish.name + label, details, price: variant.price, kind: dish.kind, combo: dish.name, side: side ?? null, sauceNames: sauces };
 }
 
 function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onAdd: (key: string) => void; onRemove: (key: string) => void }) {
@@ -138,6 +138,7 @@ export function App() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [active, setActive] = useState(MENU[0]?.id ?? "");
   const [triedSend, setTriedSend] = useState(false);
+  const lastPostRef = useRef<{ sig: string; at: number } | null>(null);
   const menuRef = useRef<HTMLElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
 
@@ -220,6 +221,25 @@ export function App() {
       ...(customer.note.trim() ? ["Aclaración: " + customer.note.trim()] : []),
     ].join("\n");
     track("whatsapp", summary(true));
+    // Aviso al sistema del local (sin esperar y sin molestar al cliente si falla). El mismo
+    // pedido no se manda dos veces seguidas (doble toque).
+    const payload = {
+      customerName: customer.name.trim(),
+      mode: customer.mode,
+      address: customer.mode === "delivery" ? customer.address.trim() : "",
+      note: customer.note.trim(),
+      lines: lines.map((line) => ({ combo: line.combo, qty: line.qty, side: line.side ?? undefined, sauces: line.sauceNames })),
+    };
+    const sig = JSON.stringify(payload);
+    const last = lastPostRef.current;
+    if (!last || last.sig !== sig || Date.now() - last.at > 60_000) {
+      lastPostRef.current = { sig, at: Date.now() };
+      try {
+        void fetch(API_URL + "/cruji/web-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: sig, keepalive: true }).catch(() => undefined);
+      } catch {
+        // WhatsApp sigue funcionando igual.
+      }
+    }
     window.open("https://wa.me/" + SHOP.whatsapp + "?text=" + encodeURIComponent(text), "_blank", "noopener");
   }
 
