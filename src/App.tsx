@@ -7,7 +7,7 @@ import { track } from "./track";
 type Cart = Record<string, number>; // clave = idPlato|numeroVariante|acompañamiento|salsas (ej: combo-1|0|1|0+2)
 type Customer = { name: string; mode: "retiro" | "delivery"; address: string; note: string };
 
-const CART_KEY = "cruji-menu-cart";
+const CART_KEY = "cruji-menu-cart-2"; // 11/12/2026: cambio el formato de las salsas (cantidades)
 const CUSTOMER_KEY = "cruji-menu-customer";
 
 function money(value: number) {
@@ -33,13 +33,21 @@ function save(key: string, value: unknown) {
 
 const DISHES = new Map<string, Dish>(MENU.flatMap((cat) => cat.dishes.map((dish) => [dish.id, dish] as const)));
 
-// Salsas elegidas: indices separados por "+" ("" = sin salsa).
-function sauceList(dish: Dish, text: string | undefined) {
-  return (text ?? "").split("+").filter(Boolean).map((index) => dish.sauces[Number(index)]).filter(Boolean);
+// Salsas elegidas (11/12/2026): cantidad de cada una, separadas por "-" ("1-0-2" = 1 ajo, 0 búfalo, 2 mostaza).
+// Cada salsa se puede repetir; hasta MAX_SAUCES en total por combo.
+const MAX_SAUCES = 9;
+
+function sauceCounts(dish: Dish, text: string | undefined): number[] {
+  const parts = (text ?? "").split("-");
+  return dish.sauces.map((_, index) => Math.max(0, Math.min(MAX_SAUCES, Number(parts[index]) || 0)));
 }
 
-function keyOf(dishId: string, variant: number, side: number, sauces: number[]) {
-  return [dishId, variant, side, [...sauces].sort().join("+")].join("|");
+function sum(numbers: number[]) {
+  return numbers.reduce((total, value) => total + value, 0);
+}
+
+function keyOf(dishId: string, variant: number, side: number, counts: number[]) {
+  return [dishId, variant, side, counts.join("-")].join("|");
 }
 
 function lineOf(key: string, qty: number) {
@@ -52,19 +60,30 @@ function lineOf(key: string, qty: number) {
   const details: string[] = [];
   const side = dish.sides[Number(sideText)];
   if (side) details.push("con " + side.toLowerCase());
-  const sauces = sauceList(dish, saucesText);
-  const extra = dish.sauces.length ? extraSauces(sauces.length) : 0;
-  if (dish.sauces.length)
-    details.push(sauces.length ? "salsas: " + sauces.join(", ").toLowerCase() + (extra ? " (" + extra + (extra === 1 ? " extra" : " extras") + " +" + money(extra * EXTRA_SAUCE_PRICE) + ")" : "") : "sin salsa");
+  const counts = sauceCounts(dish, saucesText);
+  const total = sum(counts);
+  const extra = dish.sauces.length ? extraSauces(total) : 0;
+  // "salsas: ajo x2, mostaza" (x2 = repetida). El extra va en otro renglon de la escalerita.
+  const sauces = dish.sauces.flatMap((name, index) => Array<string>(counts[index]).fill(name));
+  if (dish.sauces.length) {
+    const labels = dish.sauces.flatMap((name, index) => (counts[index] > 0 ? [name.toLowerCase() + (counts[index] > 1 ? " x" + counts[index] : "")] : []));
+    details.push(total ? "salsas: " + labels.join(", ") : "sin salsa");
+    if (extra) details.push(extra + (extra === 1 ? " salsa extra" : " salsas extra") + " (+" + money(extra * EXTRA_SAUCE_PRICE) + ")");
+  }
   return { key, qty, title: dish.name + label, details, price: variant.price + extra * EXTRA_SAUCE_PRICE, kind: dish.kind, combo: dish.name, side: side ?? null, sauceNames: sauces };
 }
 
 function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onAdd: (key: string) => void; onRemove: (key: string) => void }) {
   const [picked, setPicked] = useState(0);
   const [side, setSide] = useState(0);
-  const [sauces, setSauces] = useState<number[]>([]);
+  const [counts, setCounts] = useState<number[]>(() => dish.sauces.map(() => 0));
+  const sauceTotal = sum(counts);
+  const sauceExtra = dish.sauces.length ? extraSauces(sauceTotal) : 0;
+  function setSauce(index: number, delta: number) {
+    setCounts((current) => current.map((value, i) => (i === index ? Math.max(0, Math.min(MAX_SAUCES, value + delta)) : value)));
+  }
   const variant = dish.variants[picked];
-  const key = keyOf(dish.id, picked, side, sauces);
+  const key = keyOf(dish.id, picked, side, counts);
   const qty = cart[key] ?? 0;
   const inCart = Object.entries(cart).reduce((sum, [cartKey, amount]) => sum + (cartKey.split("|")[0] === dish.id ? amount : 0), 0);
   return (
@@ -104,22 +123,37 @@ function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onA
         )}
         {dish.sauces.length > 0 && (
           <div className="sauce-block">
-            <span className="sauce-title">Salsas · 1 incluida · extra +{money(EXTRA_SAUCE_PRICE)}</span>
-            <div className="sauce-row">
-              {dish.sauces.map((option, index) => {
-                const on = sauces.includes(index);
-                return (
-                  <button key={option} type="button" role="checkbox" aria-checked={on} className={"sauce" + (on ? " sauce-on" : "")} onClick={() => setSauces(on ? sauces.filter((value) => value !== index) : [...sauces, index])}>
-                    <i aria-hidden="true" className="sauce-box">{on ? "✓" : ""}</i>
-                    {option}
-                  </button>
-                );
-              })}
+            <div className="sauce-head">
+              <span className="sauce-title">Salsas</span>
+              <span className="sauce-note">La 1ª va incluida · cada extra +{money(EXTRA_SAUCE_PRICE)}</span>
             </div>
+            <div className="sauce-list">
+              {dish.sauces.map((name, index) => (
+                <div key={name} className={"sauce-line" + (counts[index] > 0 ? " sauce-line-on" : "")}>
+                  <span className="sauce-name">{name}</span>
+                  <div className="stepper stepper-sauce">
+                    <button type="button" aria-label={"Quitar salsa " + name} disabled={counts[index] === 0} onClick={() => setSauce(index, -1)}>
+                      −
+                    </button>
+                    <span>{counts[index]}</span>
+                    <button type="button" aria-label={"Agregar salsa " + name} disabled={sauceTotal >= MAX_SAUCES} onClick={() => setSauce(index, 1)}>
+                      +
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className={"sauce-summary" + (sauceTotal > 0 ? " sauce-summary-on" : "")}>
+              {sauceTotal === 0
+                ? "Elegí tu salsa 👆"
+                : sauceExtra === 0
+                  ? "✓ 1 salsa incluida"
+                  : "✓ 1 incluida + " + sauceExtra + (sauceExtra === 1 ? " extra" : " extras") + " · +" + money(sauceExtra * EXTRA_SAUCE_PRICE)}
+            </p>
           </div>
         )}
         <div className="dish-foot">
-          <strong className="dish-price">{money(variant.price + (dish.sauces.length ? extraSauces(sauces.length) : 0) * EXTRA_SAUCE_PRICE)}</strong>
+          <strong className="dish-price">{money(variant.price + sauceExtra * EXTRA_SAUCE_PRICE)}</strong>
           {qty === 0 ? (
             <button type="button" className="add" onClick={() => onAdd(key)}>
               Agregar
