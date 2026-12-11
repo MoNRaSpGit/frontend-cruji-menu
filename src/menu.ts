@@ -12,7 +12,7 @@ export const SAUCES = ["Ajo", "Búfalo", "Mostaza"];
 
 const COMBOS: [string, number][] = [
   ["Combo 1", 400],
-  ["Combo 2", 430],
+  ["Combo 2", 400],
   ["Combo 3", 460],
   ["Combo 4", 490],
   ["Combo 5", 520],
