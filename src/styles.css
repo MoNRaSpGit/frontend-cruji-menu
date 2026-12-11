@@ -70,22 +70,24 @@ h1, h2, h3, p { margin: 0; }
 .dishes { display: grid; grid-template-columns: 1fr; gap: 12px; }
 
 /* ---------- Combos ---------- */
-.dish { display: flex; gap: 12px; background: var(--card); border-radius: 22px; padding: 12px; border: 2px solid #f3d9d4; box-shadow: 0 4px 14px rgba(143, 11, 32, 0.06); transition: border-color 0.2s, transform 0.2s; }
+.dish { display: flex; flex-direction: column; gap: 12px; background: var(--card); border-radius: 22px; padding: 14px; border: 2px solid #f3d9d4; box-shadow: 0 4px 14px rgba(143, 11, 32, 0.06); transition: border-color 0.2s, transform 0.2s; }
 .dish-on { border-color: var(--red); }
-.dish-art { position: relative; flex: 0 0 86px; height: 86px; border-radius: 18px; display: grid; place-items: center; background: #ffe2dc; }
-.dish-art svg { width: 72px; height: 72px; transition: transform 0.25s; }
+.dish-head { display: flex; align-items: center; gap: 12px; }
+.dish-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.dish-art { position: relative; flex: 0 0 68px; height: 68px; border-radius: 16px; display: grid; place-items: center; background: #ffe2dc; }
+.dish-art svg { width: 56px; height: 56px; transition: transform 0.25s; }
 .dish:active .dish-art svg { transform: scale(0.92) rotate(-6deg); }
 .dish-badge { position: absolute; top: -7px; left: -7px; min-width: 26px; height: 26px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--red); color: var(--white); font-weight: 700; font-size: 0.85rem; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); animation: pop 0.25s cubic-bezier(0.2, 1.8, 0.4, 1); }
-.dish-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.dish h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.15; }
-.dish-ing { font-size: 0.8rem; color: var(--muted); line-height: 1.3; }
+.dish-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.dish h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.15; }
+.dish-ing { font-size: 0.82rem; color: var(--muted); line-height: 1.3; }
 .variants { display: flex; flex-wrap: wrap; gap: 6px; }
 .variant { padding: 4px 11px; border-radius: 999px; background: var(--card-2); color: var(--muted); font-size: 0.82rem; font-weight: 600; border: 2px solid transparent; }
 .variant-on { border-color: var(--red); color: var(--red); }
 
 /* Acompañamiento (uno) y salsas (varias): elegido = rojo lleno con ✓; lo otro, gris suave. */
-.opt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.opt { display: flex; align-items: center; gap: 7px; padding: 8px 9px; border-radius: 12px; background: var(--card-2); color: var(--muted); font-weight: 600; font-size: 0.86rem; border: 2px solid transparent; text-align: left; line-height: 1.1; }
+.opt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 10px; border-radius: 14px; background: var(--card-2); color: var(--muted); font-weight: 600; font-size: 0.92rem; border: 2px solid transparent; text-align: left; line-height: 1.15; }
 .opt-dot, .sauce-box { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border: 2px solid #d9b8b2; background: var(--white); font-style: normal; font-size: 12px; font-weight: 800; color: var(--white); }
 .opt-dot { border-radius: 50%; }
 .sauce-box { border-radius: 6px; }
@@ -93,16 +95,16 @@ h1, h2, h3, p { margin: 0; }
 .opt-on .opt-dot, .sauce-on .sauce-box { background: var(--red); border-color: var(--red); }
 .sauce-block { display: flex; flex-direction: column; gap: 5px; }
 .sauce-title { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-.sauce-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.sauce { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 4px; border-radius: 12px; background: var(--card-2); color: var(--muted); font-weight: 600; font-size: 0.84rem; border: 2px solid transparent; }
+.sauce-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sauce { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 6px 4px; border-radius: 14px; background: var(--card-2); color: var(--muted); font-weight: 600; font-size: 0.88rem; border: 2px solid transparent; min-width: 0; }
 
-.dish-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.dish-price { font-size: 1.25rem; color: var(--red); }
-.add { background: var(--red); color: var(--white); font-weight: 700; padding: 8px 18px; border-radius: 999px; box-shadow: 0 3px 0 var(--red-dark); }
+.dish-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px; }
+.dish-price { font-size: 1.35rem; color: var(--red); }
+.add { background: var(--red); color: var(--white); font-weight: 700; font-size: 1rem; padding: 11px 26px; border-radius: 999px; box-shadow: 0 3px 0 var(--red-dark); }
 .add:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--red-dark); }
 .stepper { display: inline-flex; align-items: center; gap: 4px; background: var(--card-2); border-radius: 999px; padding: 3px; }
-.stepper button { width: 34px; height: 34px; border-radius: 50%; background: var(--red); color: var(--white); font-size: 1.3rem; line-height: 1; font-weight: 700; display: grid; place-items: center; padding: 0; }
-.stepper span { min-width: 24px; text-align: center; font-weight: 700; }
+.stepper button { width: 40px; height: 40px; border-radius: 50%; background: var(--red); color: var(--white); font-size: 1.3rem; line-height: 1; font-weight: 700; display: grid; place-items: center; padding: 0; }
+.stepper span { min-width: 28px; text-align: center; font-weight: 700; }
 .stepper-sm button { width: 30px; height: 30px; font-size: 1.15rem; }
 
 .foot { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 36px 0 10px; color: var(--muted); text-align: center; }
@@ -123,14 +125,17 @@ h1, h2, h3, p { margin: 0; }
 .sheet-close { width: 38px; height: 38px; border-radius: 50%; background: var(--card-2); font-size: 1rem; }
 .sheet-empty { color: var(--muted); padding: 22px 0; text-align: center; }
 .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.lines li { display: grid; grid-template-columns: 40px 1fr auto auto; align-items: center; gap: 10px; background: var(--card); border: 1px solid #f3d9d4; border-radius: 16px; padding: 8px 10px; position: relative; }
-.line-ico { width: 40px; height: 40px; }
-.line-name { display: flex; flex-direction: column; min-width: 0; }
+/* 11/12/2026 (celular): renglon en dos pisos -- arriba foto, nombre con detalles y la cruz
+   (adentro de la tarjeta); abajo el +/- y el total. Antes iba todo en una fila y se apretaba. */
+.lines li { display: grid; grid-template-columns: 40px 1fr auto; grid-template-areas: "ico name x" ". step total"; align-items: center; column-gap: 10px; row-gap: 8px; background: var(--card); border: 1px solid #f3d9d4; border-radius: 16px; padding: 10px 12px; position: relative; }
+.line-ico { grid-area: ico; align-self: start; width: 40px; height: 40px; }
+.lines li > .stepper { grid-area: step; justify-self: start; }
+.line-name { grid-area: name; display: flex; flex-direction: column; min-width: 0; }
 .line-name b { font-weight: 700; font-size: 0.98rem; line-height: 1.15; }
 .line-name small { color: var(--muted); }
 .line-name .line-detail { color: var(--text); padding-left: 6px; }
-.line-total { min-width: 62px; text-align: right; color: var(--red); }
-.line-x { position: absolute; top: -8px; right: -6px; width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--card-2); color: var(--text); font-size: 0.8rem; line-height: 1; display: grid; place-items: center; border: 2px solid var(--bg); }
+.line-total { grid-area: total; min-width: 62px; text-align: right; color: var(--red); font-size: 1.1rem; }
+.line-x { grid-area: x; align-self: start; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: var(--card-2); color: var(--text); font-size: 0.85rem; line-height: 1; display: grid; place-items: center; border: none; }
 .line-x:active { background: var(--red); color: var(--white); }
 .mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 6px; }
 .mode button { padding: 12px 8px; border-radius: 16px; background: var(--card); color: var(--muted); font-weight: 600; border: 2px solid #f3d9d4; }
@@ -145,6 +150,15 @@ h1, h2, h3, p { margin: 0; }
 .sheet-hint { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
 .send { width: 100%; margin-top: 14px; padding: 16px; border-radius: 999px; background: var(--green); color: #07310f; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 0 #148a3f; }
 .send:active { transform: translateY(3px); box-shadow: 0 1px 0 #148a3f; }
+
+/* Celulares angostos (360 px o menos, 11/12/2026): un poco mas compacto para que
+   "Aros de cebolla" y "Mostaza" entren sin tocar el borde. */
+@media (max-width: 370px) {
+  .dish { padding: 12px; }
+  .opt { gap: 6px; padding: 8px; font-size: 0.86rem; }
+  .sauce { gap: 4px; font-size: 0.8rem; }
+  .opt-dot, .sauce-box { width: 18px; height: 18px; font-size: 11px; }
+}
 
 @media (min-width: 640px) {
   .dishes { grid-template-columns: 1fr 1fr; }

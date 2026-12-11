@@ -67,13 +67,20 @@ function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onA
   const inCart = Object.entries(cart).reduce((sum, [cartKey, amount]) => sum + (cartKey.split("|")[0] === dish.id ? amount : 0), 0);
   return (
     <article className={"dish" + (inCart > 0 ? " dish-on" : "")}>
-      <div className={"dish-art dish-art-" + dish.kind}>
-        <Food kind={dish.kind} />
-        {inCart > 0 && <span className="dish-badge">{inCart}</span>}
+      {/* 11/12/2026 (celular): arriba la foto chica con el nombre al lado; abajo, a todo el
+          ancho de la tarjeta, las opciones, las salsas y el boton (antes iba todo apretado a la
+          derecha de la foto y quedaba un hueco abajo de ella). */}
+      <div className="dish-head">
+        <div className={"dish-art dish-art-" + dish.kind}>
+          <Food kind={dish.kind} />
+          {inCart > 0 && <span className="dish-badge">{inCart}</span>}
+        </div>
+        <div className="dish-title">
+          <h3>{dish.name}</h3>
+          {dish.ingredients.length > 0 && <p className="dish-ing">{dish.ingredients.join(" · ")}</p>}
+        </div>
       </div>
       <div className="dish-body">
-        <h3>{dish.name}</h3>
-        {dish.ingredients.length > 0 && <p className="dish-ing">{dish.ingredients.join(" · ")}</p>}
         {dish.variants.length > 1 && (
           <div className="variants">
             {dish.variants.map((v, index) => (
