@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { API_URL, SHOP } from "./config";
 import { Food } from "./Food";
-import { MENU, type Dish } from "./menu";
+import { EXTRA_SAUCE_PRICE, extraSauces, MENU, type Dish } from "./menu";
 import { track } from "./track";
 
 type Cart = Record<string, number>; // clave = idPlato|numeroVariante|acompañamiento|salsas (ej: combo-1|0|1|0+2)
@@ -53,8 +53,10 @@ function lineOf(key: string, qty: number) {
   const side = dish.sides[Number(sideText)];
   if (side) details.push("con " + side.toLowerCase());
   const sauces = sauceList(dish, saucesText);
-  if (dish.sauces.length) details.push(sauces.length ? "salsas: " + sauces.join(", ").toLowerCase() : "sin salsa");
-  return { key, qty, title: dish.name + label, details, price: variant.price, kind: dish.kind, combo: dish.name, side: side ?? null, sauceNames: sauces };
+  const extra = dish.sauces.length ? extraSauces(sauces.length) : 0;
+  if (dish.sauces.length)
+    details.push(sauces.length ? "salsas: " + sauces.join(", ").toLowerCase() + (extra ? " (" + extra + (extra === 1 ? " extra" : " extras") + " +" + money(extra * EXTRA_SAUCE_PRICE) + ")" : "") : "sin salsa");
+  return { key, qty, title: dish.name + label, details, price: variant.price + extra * EXTRA_SAUCE_PRICE, kind: dish.kind, combo: dish.name, side: side ?? null, sauceNames: sauces };
 }
 
 function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onAdd: (key: string) => void; onRemove: (key: string) => void }) {
@@ -102,7 +104,7 @@ function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onA
         )}
         {dish.sauces.length > 0 && (
           <div className="sauce-block">
-            <span className="sauce-title">Salsas</span>
+            <span className="sauce-title">Salsas · 1 incluida · extra +{money(EXTRA_SAUCE_PRICE)}</span>
             <div className="sauce-row">
               {dish.sauces.map((option, index) => {
                 const on = sauces.includes(index);
@@ -117,7 +119,7 @@ function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onA
           </div>
         )}
         <div className="dish-foot">
-          <strong className="dish-price">{money(variant.price)}</strong>
+          <strong className="dish-price">{money(variant.price + (dish.sauces.length ? extraSauces(sauces.length) : 0) * EXTRA_SAUCE_PRICE)}</strong>
           {qty === 0 ? (
             <button type="button" className="add" onClick={() => onAdd(key)}>
               Agregar

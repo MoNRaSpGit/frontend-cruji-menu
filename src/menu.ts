@@ -9,6 +9,12 @@ export type Category = { id: string; name: string; kind: FoodKind; dishes: Dish[
 
 export const SIDES = ["Papas", "Aros de cebolla"];
 export const SAUCES = ["Ajo", "Búfalo", "Mostaza"];
+// 11/12/2026: 1 salsa incluida; cada salsa de mas suma $40 (igual que el sistema de Cruji).
+export const INCLUDED_SAUCES = 1;
+export const EXTRA_SAUCE_PRICE = 40;
+export function extraSauces(count: number): number {
+  return Math.max(0, count - INCLUDED_SAUCES);
+}
 
 const COMBOS: [string, number][] = [
   ["Combo 1", 400],
