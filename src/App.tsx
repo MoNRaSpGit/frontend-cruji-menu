@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { API_URL, SHOP } from "./config";
 import { Food } from "./Food";
-import { EXTRA_SAUCE_PRICE, extraSauces, MENU, type Dish } from "./menu";
+import { EXTRA_SAUCE_PRICE, extraSauces, MENU, REINFORCED_PRICE, type Dish } from "./menu";
 import { track } from "./track";
 
 type Cart = Record<string, number>; // clave = idPlato|numeroVariante|acompañamiento|salsas (ej: combo-1|0|1|0+2)
@@ -46,18 +46,20 @@ function sum(numbers: number[]) {
   return numbers.reduce((total, value) => total + value, 0);
 }
 
-function keyOf(dishId: string, variant: number, side: number, counts: number[]) {
-  return [dishId, variant, side, counts.join("-")].join("|");
+function keyOf(dishId: string, variant: number, side: number, counts: number[], strong: boolean) {
+  return [dishId, variant, side, counts.join("-"), strong ? 1 : 0].join("|");
 }
 
 function lineOf(key: string, qty: number) {
-  const [dishId, variantText, sideText, saucesText] = key.split("|");
+  const [dishId, variantText, sideText, saucesText, strongText] = key.split("|");
+  const reinforced = strongText === "1";
   const dish = DISHES.get(dishId);
   const variant = dish?.variants[Number(variantText)];
   if (!dish || !variant) return null;
   const label = variant.label === "-" ? "" : " · " + variant.label;
   // Detalle en escalerita: "con papas" / "salsas: ajo, mostaza".
   const details: string[] = [];
+  if (reinforced) details.push("reforzado (+" + money(REINFORCED_PRICE) + ")");
   const side = dish.sides[Number(sideText)];
   if (side) details.push("con " + side.toLowerCase());
   const counts = sauceCounts(dish, saucesText);
@@ -70,20 +72,21 @@ function lineOf(key: string, qty: number) {
     details.push(total ? "salsas: " + labels.join(", ") : "sin salsa");
     if (extra) details.push(extra + (extra === 1 ? " salsa extra" : " salsas extra") + " (+" + money(extra * EXTRA_SAUCE_PRICE) + ")");
   }
-  return { key, qty, title: dish.name + label, details, price: variant.price + extra * EXTRA_SAUCE_PRICE, kind: dish.kind, combo: dish.name, side: side ?? null, sauceNames: sauces };
+  return { key, qty, title: dish.name + label, details, price: variant.price + extra * EXTRA_SAUCE_PRICE + (reinforced ? REINFORCED_PRICE : 0), reinforced, kind: dish.kind, combo: dish.name, side: side ?? null, sauceNames: sauces };
 }
 
 function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onAdd: (key: string) => void; onRemove: (key: string) => void }) {
   const [picked, setPicked] = useState(0);
   const [side, setSide] = useState(0);
   const [counts, setCounts] = useState<number[]>(() => dish.sauces.map(() => 0));
+  const [strong, setStrong] = useState(false);
   const sauceTotal = sum(counts);
   const sauceExtra = dish.sauces.length ? extraSauces(sauceTotal) : 0;
   function setSauce(index: number, delta: number) {
     setCounts((current) => current.map((value, i) => (i === index ? Math.max(0, Math.min(MAX_SAUCES, value + delta)) : value)));
   }
   const variant = dish.variants[picked];
-  const key = keyOf(dish.id, picked, side, counts);
+  const key = keyOf(dish.id, picked, side, counts, strong);
   const qty = cart[key] ?? 0;
   const inCart = Object.entries(cart).reduce((sum, [cartKey, amount]) => sum + (cartKey.split("|")[0] === dish.id ? amount : 0), 0);
   return (
@@ -102,6 +105,11 @@ function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onA
         </div>
       </div>
       <div className="dish-body">
+        <button type="button" aria-pressed={strong} className={"opt opt-strong" + (strong ? " opt-on" : "")} onClick={() => setStrong(!strong)}>
+          <i aria-hidden="true" className="opt-dot">{strong ? "✓" : ""}</i>
+          <span>💪 Reforzado</span>
+          <b>+{money(REINFORCED_PRICE)}</b>
+        </button>
         {dish.variants.length > 1 && (
           <div className="variants">
             {dish.variants.map((v, index) => (
@@ -153,7 +161,7 @@ function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onA
           </div>
         )}
         <div className="dish-foot">
-          <strong className="dish-price">{money(variant.price + sauceExtra * EXTRA_SAUCE_PRICE)}</strong>
+          <strong className="dish-price">{money(variant.price + sauceExtra * EXTRA_SAUCE_PRICE + (strong ? REINFORCED_PRICE : 0))}</strong>
           {qty === 0 ? (
             <button type="button" className="add" onClick={() => onAdd(key)}>
               Agregar
@@ -271,7 +279,7 @@ export function App() {
       mode: customer.mode,
       address: customer.mode === "delivery" ? customer.address.trim() : "",
       note: customer.note.trim(),
-      lines: lines.map((line) => ({ combo: line.combo, qty: line.qty, side: line.side ?? undefined, sauces: line.sauceNames })),
+      lines: lines.map((line) => ({ combo: line.combo, qty: line.qty, side: line.side ?? undefined, sauces: line.sauceNames, ...(line.reinforced ? { reinforced: true } : {}) })),
     };
     const sig = JSON.stringify(payload);
     const last = lastPostRef.current;

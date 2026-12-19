@@ -90,6 +90,8 @@ h1, h2, h3, p { margin: 0; }
 .opt { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 10px; border-radius: 14px; background: var(--card-2); color: var(--muted); font-weight: 600; font-size: 0.92rem; border: 2px solid transparent; text-align: left; line-height: 1.15; }
 .opt-dot, .sauce-box { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border: 2px solid #d9b8b2; background: var(--white); font-style: normal; font-size: 12px; font-weight: 800; color: var(--white); }
 .opt-dot { border-radius: 50%; }
+.opt-strong { width: 100%; }
+.opt-strong b { margin-left: auto; color: var(--red); white-space: nowrap; }
 .sauce-box { border-radius: 6px; }
 .opt-on, .sauce-on { border-color: var(--red); color: var(--text); background: #ffe9e5; }
 .opt-on .opt-dot, .sauce-on .sauce-box { background: var(--red); border-color: var(--red); }
