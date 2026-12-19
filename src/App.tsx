@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { API_URL, SHOP } from "./config";
 import { Food } from "./Food";
-import { EXTRA_SAUCE_PRICE, extraSauces, MENU, REINFORCED_PRICE, type Dish } from "./menu";
+import { EXTRA_SAUCE_PRICE, extraSauces, MENU, REINFORCED_PRICE, SHIPPING_PRICE, type Dish } from "./menu";
 import { track } from "./track";
 
 type Cart = Record<string, number>; // clave = idPlato|numeroVariante|acompañamiento|salsas (ej: combo-1|0|1|0+2)
@@ -196,7 +196,10 @@ export function App() {
   useEffect(() => save(CUSTOMER_KEY, customer), [customer]);
 
   const lines = useMemo(() => Object.entries(cart).map(([key, qty]) => lineOf(key, qty)).filter((line): line is NonNullable<ReturnType<typeof lineOf>> => line !== null), [cart]);
-  const total = lines.reduce((sum, line) => sum + line.price * line.qty, 0);
+  const subtotal = lines.reduce((sum, line) => sum + line.price * line.qty, 0);
+  // Con delivery se suma el envio al total.
+  const shipping = customer.mode === "delivery" && lines.length > 0 ? SHIPPING_PRICE : 0;
+  const total = subtotal + shipping;
   const count = lines.reduce((sum, line) => sum + line.qty, 0);
 
   // Entrada: una vez por visita (recargar la pagina no cuenta de nuevo).
@@ -263,11 +266,12 @@ export function App() {
       "¡Hola! Quiero hacer un pedido 🍗",
       "",
       ...lines.flatMap((line) => ["• " + line.qty + " x " + line.title + " — " + money(line.price * line.qty), ...line.details.map((detail) => "   " + detail)]),
+      ...(shipping ? ["• Envío — " + money(shipping)] : []),
       "",
       "*Total: " + money(total) + "*",
       "",
       "Nombre: " + customer.name.trim(),
-      customer.mode === "delivery" ? "Delivery a: " + customer.address.trim() + " (el envío se confirma por acá)" : "Retiro en el local",
+      customer.mode === "delivery" ? "Delivery a: " + customer.address.trim() : "Retiro en el local",
       ...(customer.note.trim() ? ["Aclaración: " + customer.note.trim()] : []),
     ].join("\n");
     track("whatsapp", summary(true));
@@ -434,11 +438,16 @@ export function App() {
                   <input value={customer.note} onChange={(event) => setCustomer({ ...customer, note: event.target.value })} placeholder="Bien crocante, con cambio de $1000…" />
                 </label>
 
+                {shipping > 0 && (
+                  <div className="sheet-shipping">
+                    <span>🛵 Envío</span>
+                    <span>{money(shipping)}</span>
+                  </div>
+                )}
                 <div className="sheet-total">
                   <span>Total</span>
                   <strong>{money(total)}</strong>
                 </div>
-                {customer.mode === "delivery" && <p className="sheet-hint">El costo del envío te lo confirmamos por WhatsApp.</p>}
                 <button type="button" className="send" onClick={send}>
                   <span aria-hidden="true">💬</span>
                   Enviar pedido por WhatsApp

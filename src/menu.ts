@@ -16,6 +16,8 @@ export const EXTRA_SAUCE_PRICE = 40;
 export function extraSauces(count: number): number {
   return Math.max(0, count - INCLUDED_SAUCES);
 }
+// Envio a domicilio (igual que el servidor).
+export const SHIPPING_PRICE = 60;
 // "Reforzado" suma $100 en todo menos bebidas (igual que el sistema y el servidor).
 export const REINFORCED_PRICE = 100;
 
