@@ -1,47 +1,85 @@
 import type { FoodKind } from "./Food";
 
-// Menu de Cruji Pollo (10/12/2026): los mismos combos del sistema de caja (Combo 1 al 8),
-// precios de EJEMPLO hasta que el cliente pase los reales. Cada combo se elige con
-// acompañamiento (uno) y salsas (ninguna, una o varias, sin costo).
+// Menu de Cruji Pollo. 19/12/2026: los mismos productos y precios del sistema de caja.
+// OJO: estan escritos a mano; si cambia un precio o un nombre en el sistema, hay que cambiarlo aca
+// (el servidor cobra el del sistema y busca el producto y la opcion por su NOMBRE exacto).
 export type Variant = { label: string; price: number };
-export type Dish = { id: string; name: string; ingredients: string[]; variants: Variant[]; kind: FoodKind; sides: string[]; sauces: string[] };
+export type Dish = { id: string; name: string; ingredients: string[]; variants: Variant[]; kind: FoodKind; sides: string[]; sauces: string[]; reinforce: boolean };
 export type Category = { id: string; name: string; kind: FoodKind; dishes: Dish[] };
 
-export const SIDES = ["Papas", "Aros de cebolla"];
+export const SIDES = ["Papas fritas", "Aros de cebolla"];
+export const COMBO_9_OPTIONS = ["Mozzarella y aceituna", "Mozzarella y panceta", "Cheddar y panceta", "Mozzarella y cebolla caramelizada"];
 export const SAUCES = ["Ajo", "Búfalo", "Mostaza"];
-// 11/12/2026: 1 salsa incluida; cada salsa de mas suma $40 (igual que el sistema de Cruji).
-// 19/12/2026: "Reforzado" suma $100 en cualquier combo (igual que el sistema y el servidor).
-export const REINFORCED_PRICE = 100;
-export const INCLUDED_SAUCES = 1;
+// El producto ya trae su salsa (no se elige); cada salsa que se suma es extra (igual que el sistema).
+export const INCLUDED_SAUCES = 0;
 export const EXTRA_SAUCE_PRICE = 40;
 export function extraSauces(count: number): number {
   return Math.max(0, count - INCLUDED_SAUCES);
 }
+// "Reforzado" suma $100 en todo menos bebidas (igual que el sistema y el servidor).
+export const REINFORCED_PRICE = 100;
 
-const COMBOS: [string, number][] = [
-  ["Combo 1", 400],
-  ["Combo 2", 400],
-  ["Combo 3", 460],
-  ["Combo 4", 490],
-  ["Combo 5", 520],
-  ["Combo 6", 550],
-  ["Combo 7", 580],
-  ["Combo 8", 600],
-];
+type Options = { ingredients?: string[]; sides?: string[]; sauces?: string[]; reinforce?: boolean };
+
+function dish(name: string, price: number, kind: FoodKind, options: Options = {}): Dish {
+  return {
+    id: name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+    name,
+    ingredients: options.ingredients ?? [],
+    variants: [{ label: "-", price }],
+    kind,
+    sides: options.sides ?? [],
+    sauces: options.sauces ?? [],
+    reinforce: options.reinforce ?? true,
+  };
+}
+
+function combo(number: number, price: number, sides: string[] = SIDES): Dish {
+  const ingredients = number <= 8 ? ["Pollo crujiente"] : [];
+  return dish("Combo " + number, price, "drumstick", { ingredients, sides, sauces: SAUCES });
+}
 
 export const MENU: Category[] = [
   {
     id: "combos",
     name: "Combos",
     kind: "drumstick",
-    dishes: COMBOS.map(([name, price]) => ({
-      id: name.toLowerCase().replace(/\s+/g, "-"),
-      name,
-      ingredients: ["Pollo crujiente", "Papas o aros de cebolla", "Salsas a elección"],
-      variants: [{ label: "-", price }],
-      kind: "drumstick" as FoodKind,
-      sides: SIDES,
-      sauces: SAUCES,
-    })),
+    dishes: [
+      combo(1, 270),
+      combo(2, 360),
+      combo(3, 360),
+      combo(4, 310),
+      combo(5, 250, []),
+      combo(6, 280, []),
+      combo(7, 300),
+      combo(8, 380),
+      combo(9, 450, COMBO_9_OPTIONS),
+      combo(10, 900, []),
+      combo(11, 650),
+    ],
+  },
+  {
+    id: "sandwiches",
+    name: "Sándwiches",
+    kind: "sandwich",
+    dishes: [dish("Mila al pan", 250, "sandwich"), dish("Cruji Smash", 250, "burger"), dish("Napolitana de pollo", 600, "plate")],
+  },
+  {
+    id: "milanesas",
+    name: "Milanesas",
+    kind: "plate",
+    dishes: [dish("Mila con cheddar y panceta", 450, "plate"), dish("Mila con muzzarella y cebolla", 450, "plate"), dish("Mila con muzzarella y panceta", 450, "plate")],
+  },
+  {
+    id: "guarnicion",
+    name: "Guarnición",
+    kind: "fries",
+    dishes: [dish("Papas fritas", 190, "fries"), dish("Papas fritas con cheddar y panceta", 380, "fries")],
+  },
+  {
+    id: "bebidas",
+    name: "Bebidas",
+    kind: "bottle",
+    dishes: [dish("Coca-Cola 2 L", 190, "bottle", { reinforce: false }), dish("Coca-Cola 600 ml", 90, "cola", { reinforce: false })],
   },
 ];

@@ -7,7 +7,7 @@ import { track } from "./track";
 type Cart = Record<string, number>; // clave = idPlato|numeroVariante|acompañamiento|salsas (ej: combo-1|0|1|0+2)
 type Customer = { name: string; mode: "retiro" | "delivery"; address: string; note: string };
 
-const CART_KEY = "cruji-menu-cart-2"; // 11/12/2026: cambio el formato de las salsas (cantidades)
+const CART_KEY = "cruji-menu-cart-3"; // 19/12/2026: menu y precios nuevos (un carrito viejo no se arrastra)
 const CUSTOMER_KEY = "cruji-menu-customer";
 
 function money(value: number) {
@@ -67,10 +67,9 @@ function lineOf(key: string, qty: number) {
   const extra = dish.sauces.length ? extraSauces(total) : 0;
   // "salsas: ajo x2, mostaza" (x2 = repetida). El extra va en otro renglon de la escalerita.
   const sauces = dish.sauces.flatMap((name, index) => Array<string>(counts[index]).fill(name));
-  if (dish.sauces.length) {
+  if (dish.sauces.length && total) {
     const labels = dish.sauces.flatMap((name, index) => (counts[index] > 0 ? [name.toLowerCase() + (counts[index] > 1 ? " x" + counts[index] : "")] : []));
-    details.push(total ? "salsas: " + labels.join(", ") : "sin salsa");
-    if (extra) details.push(extra + (extra === 1 ? " salsa extra" : " salsas extra") + " (+" + money(extra * EXTRA_SAUCE_PRICE) + ")");
+    details.push((total === 1 ? "salsa extra: " : "salsas extra: ") + labels.join(", ") + " (+" + money(extra * EXTRA_SAUCE_PRICE) + ")");
   }
   return { key, qty, title: dish.name + label, details, price: variant.price + extra * EXTRA_SAUCE_PRICE + (reinforced ? REINFORCED_PRICE : 0), reinforced, kind: dish.kind, combo: dish.name, side: side ?? null, sauceNames: sauces };
 }
@@ -105,11 +104,13 @@ function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onA
         </div>
       </div>
       <div className="dish-body">
-        <button type="button" aria-pressed={strong} className={"opt opt-strong" + (strong ? " opt-on" : "")} onClick={() => setStrong(!strong)}>
-          <i aria-hidden="true" className="opt-dot">{strong ? "✓" : ""}</i>
-          <span>💪 Reforzado</span>
-          <b>+{money(REINFORCED_PRICE)}</b>
-        </button>
+        {dish.reinforce && (
+          <button type="button" aria-pressed={strong} className={"opt opt-strong" + (strong ? " opt-on" : "")} onClick={() => setStrong(!strong)}>
+            <i aria-hidden="true" className="opt-dot">{strong ? "✓" : ""}</i>
+            <span>💪 Reforzado</span>
+            <b>+{money(REINFORCED_PRICE)}</b>
+          </button>
+        )}
         {dish.variants.length > 1 && (
           <div className="variants">
             {dish.variants.map((v, index) => (
@@ -132,8 +133,8 @@ function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onA
         {dish.sauces.length > 0 && (
           <div className="sauce-block">
             <div className="sauce-head">
-              <span className="sauce-title">Salsas</span>
-              <span className="sauce-note">La 1ª va incluida · cada extra +{money(EXTRA_SAUCE_PRICE)}</span>
+              <span className="sauce-title">Salsas extra</span>
+              <span className="sauce-note">Tu salsa ya viene · cada extra +{money(EXTRA_SAUCE_PRICE)}</span>
             </div>
             <div className="sauce-list">
               {dish.sauces.map((name, index) => (
@@ -153,10 +154,8 @@ function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onA
             </div>
             <p className={"sauce-summary" + (sauceTotal > 0 ? " sauce-summary-on" : "")}>
               {sauceTotal === 0
-                ? "Elegí tu salsa 👆"
-                : sauceExtra === 0
-                  ? "✓ 1 salsa incluida"
-                  : "✓ 1 incluida + " + sauceExtra + (sauceExtra === 1 ? " extra" : " extras") + " · +" + money(sauceExtra * EXTRA_SAUCE_PRICE)}
+                ? "¿Querés más salsa? Sumala 👆"
+                : "✓ " + sauceExtra + (sauceExtra === 1 ? " salsa extra" : " salsas extra") + " · +" + money(sauceExtra * EXTRA_SAUCE_PRICE)}
             </p>
           </div>
         )}
