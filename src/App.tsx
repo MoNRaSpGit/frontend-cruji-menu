@@ -71,7 +71,20 @@ function lineOf(key: string, qty: number) {
     const labels = dish.sauces.flatMap((name, index) => (counts[index] > 0 ? [name.toLowerCase() + (counts[index] > 1 ? " x" + counts[index] : "")] : []));
     details.push((total === 1 ? "salsa extra: " : "salsas extra: ") + labels.join(", ") + " (+" + money(extra * EXTRA_SAUCE_PRICE) + ")");
   }
-  return { key, qty, title: dish.name + label, details, price: variant.price + extra * EXTRA_SAUCE_PRICE + (reinforced ? REINFORCED_PRICE : 0), reinforced, kind: dish.kind, combo: dish.name, side: side ?? null, sauceNames: sauces };
+  // Mensaje de WhatsApp (22/12/2026): primero el precio del combo solo y abajo cada extra con su monto,
+  // con sangria, para que se entienda de donde sale el total. El acompañamiento solo se nombra si no es el de siempre (el primero).
+  const extraLines: string[] = [];
+  if (reinforced) extraLines.push("+ Reforzado — " + money(REINFORCED_PRICE * qty));
+  dish.sauces.forEach((name, index) => {
+    const n = counts[index];
+    if (n > 0) extraLines.push("+ " + n + (n === 1 ? " salsa extra de " : " salsas extra de ") + name.toLowerCase() + " — " + money(n * EXTRA_SAUCE_PRICE * qty));
+  });
+  if (side && Number(sideText) > 0) extraLines.push("con " + side.toLowerCase());
+  const messageLines = [
+    "• " + qty + " x " + dish.name + label + " — " + money(variant.price * qty),
+    ...extraLines.map((text) => "     " + text),
+  ];
+  return { key, qty, title: dish.name + label, details, messageLines, price: variant.price + extra * EXTRA_SAUCE_PRICE + (reinforced ? REINFORCED_PRICE : 0), reinforced, kind: dish.kind, combo: dish.name, side: side ?? null, sauceNames: sauces };
 }
 
 function DishCard({ dish, cart, onAdd, onRemove }: { dish: Dish; cart: Cart; onAdd: (key: string) => void; onRemove: (key: string) => void }) {
@@ -265,7 +278,7 @@ export function App() {
     const text = [
       "¡Hola! Quiero hacer un pedido 🍗",
       "",
-      ...lines.flatMap((line) => ["• " + line.qty + " x " + line.title + " — " + money(line.price * line.qty), ...line.details.map((detail) => "   " + detail)]),
+      ...lines.flatMap((line) => line.messageLines),
       ...(shipping ? ["• Envío — " + money(shipping)] : []),
       "",
       "*Total: " + money(total) + "*",
