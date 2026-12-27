@@ -4,7 +4,7 @@ import type { FoodKind } from "./Food";
 // OJO: estan escritos a mano; si cambia un precio o un nombre en el sistema, hay que cambiarlo aca
 // (el servidor cobra el del sistema y busca el producto y la opcion por su NOMBRE exacto).
 export type Variant = { label: string; price: number };
-export type Dish = { id: string; name: string; ingredients: string[]; variants: Variant[]; kind: FoodKind; sides: string[]; sauces: string[]; reinforce: boolean };
+export type Dish = { id: string; name: string; ingredients: string[]; variants: Variant[]; kind: FoodKind; sides: string[]; sauces: string[]; reinforce: boolean; fries: boolean };
 export type Category = { id: string; name: string; kind: FoodKind; dishes: Dish[] };
 
 export const SIDES = ["Papas fritas", "Aros de cebolla"];
@@ -20,8 +20,10 @@ export function extraSauces(count: number): number {
 export const SHIPPING_PRICE = 60;
 // "Reforzado" suma $100 en todo menos bebidas (igual que el sistema y el servidor).
 export const REINFORCED_PRICE = 100;
+// "Con papas" (27/12/2026): opcion de los Sándwiches, por defecto NO lleva; suma $60 (igual que el sistema y el servidor).
+export const FRIES_PRICE = 60;
 
-type Options = { ingredients?: string[]; sides?: string[]; sauces?: string[]; reinforce?: boolean };
+type Options = { ingredients?: string[]; sides?: string[]; sauces?: string[]; reinforce?: boolean; fries?: boolean };
 
 function dish(name: string, price: number, kind: FoodKind, options: Options = {}): Dish {
   return {
@@ -33,6 +35,7 @@ function dish(name: string, price: number, kind: FoodKind, options: Options = {}
     sides: options.sides ?? [],
     sauces: options.sauces ?? [],
     reinforce: options.reinforce ?? true,
+    fries: options.fries ?? false,
   };
 }
 
@@ -64,7 +67,7 @@ export const MENU: Category[] = [
     id: "sandwiches",
     name: "Sándwiches",
     kind: "sandwich",
-    dishes: [dish("Mila al pan", 250, "sandwich"), dish("Cruji Smash", 250, "burger"), dish("Napolitana de pollo", 600, "plate")],
+    dishes: [dish("Mila al pan", 250, "sandwich", { fries: true }), dish("Cruji Smash", 250, "burger", { fries: true }), dish("Napolitana de pollo", 600, "plate", { fries: true })],
   },
   {
     id: "milanesas",
